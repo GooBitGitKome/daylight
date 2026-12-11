@@ -13,7 +13,7 @@ DaylightのデータはVault内のMarkdownノートに保存される。既定�
 
 対象フォルダ以下のMarkdownからObsidianのメタデータキャッシュを参照し、frontmatterがあり、3種類のタグのうちちょうど1つを持ち、かつフォルダの種類と一致するノートをアイテムとする。本文中のタグも識別に用いる。曖昧なタグ、種類と保存先の不一致、またはfrontmatterがないノートは一覧から外す。設定、順番や状態等の値の正本は各ノートのfrontmatterで、専用の別データベースは作らない。
 
-状態は `todo`、`on_going`、`done`、`on_hold`、`cancelled`。タスクの主な日時は予定日 `target_date`、締切 `due`、予定 `schedule_start` / `schedule_end`、実績 `task_start` / `task_end` / `task_sessions`、完了日時 `completed at`。プロジェクトへの `project` と親タスクへの `parent_task` はWikiリンクで解決する。日付・日時の解釈は端末のローカルタイムゾーンを基準とする。
+状態は `todo`、`on_going`、`done`、`on_hold`、`cancelled`。タスクの主な日時は予定日 `target_date`、締切 `due`、予定 `schedule_start` / `schedule_end`、実績 `task_start` / `task_end` / `task_sessions`、完了日時 `completed at`。予定の繰り返しは `repeat`（`daily`、`weekdays`、`weekly`、未設定なら繰り返さない）に保存し、各回を別ノートとしては作らない（[タイムラインと日付](timeline.md)）。プロジェクトへの `project` と親タスクへの `parent_task` はWikiリンクで解決する。日付・日時の解釈は端末のローカルタイムゾーンを基準とする。
 
 ## 初期化とルート移動
 
