@@ -26,6 +26,15 @@ test('events round-trip distinct reminder offsets, the default, and an explicit 
     assert.throws(() => validateEvent({ ...input, reminderMinutes: [minutes] }));
   }
 });
+test('event repeat is saved, changed and cleared without discarding other properties', () => {
+  const yaml={parse:JSON.parse,stringify:JSON.stringify};
+  const template='---\n{"tags":["event"],"custom":"keep"}\n---\nbody';
+  const created=renderEvent(template,{...input,repeat:'daily'},'','2026-11-06',yaml);
+  const changed=updateEventDocument(created,{...input,repeat:'weekly'},null,yaml,'2026-11-06');
+  const cleared=updateEventDocument(changed,{...input,repeat:''},null,yaml,'2026-11-06');
+  const data=JSON.parse(cleared.split('\n---\n')[0].slice(4)) as Record<string,unknown>;
+  assert.equal(data.repeat,null);assert.equal(data.custom,'keep');assert.ok(changed.includes('weekly'));assert.ok(created.includes('daily'));
+});
 test('drag selections snap outwards in thirty-minute increments in both directions', () => {
   assert.deepEqual(selectRange(543, 608), { start: 540, end: 630 });
   assert.deepEqual(selectRange(608, 543), { start: 540, end: 630 });

@@ -14,6 +14,7 @@ import { openDeleteNoteModal } from './DeleteNoteModal';
 import { Kanban, kanbanTasks } from './Kanban';
 import { TaskProperties } from './TaskProperties';
 import { submitOnCommandEnter } from './shortcuts';
+import { repeatEvents } from './event-repeat';
 import { centeredScrollTop, dayKey, dayStart, hasSchedule, isActive, isStatus, Item, moveDay, STATUS, TaskTab, timeline, timelineCandidates, timeLabel } from './model';
 
 function Icon({ name, size = 16 }: { name: string; size?: number }) {
@@ -44,7 +45,7 @@ function StatusSelect({ item, store }: { item: Item; store: DaylightStore }) {
 }
 function Timeline({ items, day, now, store, onSelect, projectPath }: { items: Item[]; day: string; now: number; store: DaylightStore; onSelect: (path: string, event?: TargetedMouseEvent<HTMLElement>) => void; projectPath: string }) {
   useLanguage();
-  const candidates = useMemo(() => timelineCandidates(items, day), [items, day]);
+  const candidates = useMemo(() => timelineCandidates([...items, ...repeatEvents(items, day)], day), [items, day]);
   const running = useMemo(() => candidates.some(isTaskRunning), [candidates]);
   const timelineNow = running ? now : 0;
   const slots = useMemo(() => timeline(candidates, day, timelineNow), [candidates, day, timelineNow]);

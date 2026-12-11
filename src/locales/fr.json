@@ -285,5 +285,10 @@
   "詳細を開く": "Ouvrir les détails",
   "新しいタブで開く": "Ouvrir dans un nouvel onglet",
   "親タスクから外す": "Détacher de la tâche parente",
-  "ドロップして親タスクから外す": "Déposer pour détacher de la tâche parente"
+  "ドロップして親タスクから外す": "Déposer pour détacher de la tâche parente",
+  "繰り返し": "Répéter",
+  "繰り返さない": "Ne pas répéter",
+  "毎日": "Tous les jours",
+  "平日（月〜金）": "Jours ouvrés (lun–ven)",
+  "毎週": "Chaque semaine"
 }

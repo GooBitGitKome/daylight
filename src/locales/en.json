@@ -285,5 +285,10 @@
   "詳細を開く": "Open details",
   "新しいタブで開く": "Open in new tab",
   "親タスクから外す": "Remove from parent task",
-  "ドロップして親タスクから外す": "Drop to remove from parent task"
+  "ドロップして親タスクから外す": "Drop to remove from parent task",
+  "繰り返し": "Repeat",
+  "繰り返さない": "Does not repeat",
+  "毎日": "Daily",
+  "平日（月〜金）": "Weekdays (Mon–Fri)",
+  "毎週": "Weekly"
 }

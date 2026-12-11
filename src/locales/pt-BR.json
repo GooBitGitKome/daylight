@@ -285,5 +285,10 @@
   "詳細を開く": "Abrir detalhes",
   "新しいタブで開く": "Abrir em nova aba",
   "親タスクから外す": "Remover da tarefa pai",
-  "ドロップして親タスクから外す": "Solte para remover da tarefa pai"
+  "ドロップして親タスクから外す": "Solte para remover da tarefa pai",
+  "繰り返し": "Repetir",
+  "繰り返さない": "Não repetir",
+  "毎日": "Diariamente",
+  "平日（月〜金）": "Dias úteis (seg–sex)",
+  "毎週": "Semanalmente"
 }

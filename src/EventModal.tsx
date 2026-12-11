@@ -71,6 +71,10 @@ export function EventForm({ store, seed, close, snapshot }: { store: DaylightSto
       <label className="daylight-form-field"><span>{t("終了")}</span><input type="datetime-local" required step={60} value={input.end} onChange={e => set('end',e.currentTarget.value)} /></label>
     </div>
     {rangeError && <p className="daylight-error" role="alert">{rangeError}</p>}
+    <label className="daylight-form-field"><span>{t("繰り返し")}</span><select value={input.repeat ?? ''} onChange={e => set('repeat',e.currentTarget.value)}>
+      {input.repeat && !['daily','weekdays','weekly'].includes(input.repeat) && <option value={input.repeat}>{input.repeat}</option>}
+      <option value="">{t("繰り返さない")}</option><option value="daily">{t("毎日")}</option><option value="weekdays">{t("平日（月〜金）")}</option><option value="weekly">{t("毎週")}</option>
+    </select></label>
     <div className="daylight-form-times">
       <label className="daylight-form-field"><span>{t("プロジェクト")}</span><select value={input.projectPath} onChange={e => set('projectPath',e.currentTarget.value)}><option value="">{t("未設定")}</option>
         {seed.projectPath === KEEP_PROJECT && <option value={KEEP_PROJECT}>{snapshot?.projectLabel || t("現在の設定")}</option>}

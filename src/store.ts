@@ -167,6 +167,7 @@ export class DaylightStore {
           reminderMinutes: readReminderMinutes(fm.reminder_minutes),
           remindersEnabled: fm.reminders_enabled !== false,
         } : {}),
+        repeat: kind === 'event' && typeof fm.repeat === 'string' ? fm.repeat : '',
         ...(() => {
           const sessions = parseWorkSessions(fm.task_sessions, fm.task_start, fm.task_end);
           const taskStart = dateTime(fm.task_start) ?? sessions[0]?.start ?? null;
@@ -503,7 +504,7 @@ export class DaylightStore {
     };
     return { path, content, notes: notesText(content), projectLabel: link?.[2] || resolved?.basename || rawProject,
       input: { title: titleFor(file.basename,'event'), start: format(fm.schedule_start), end: format(fm.schedule_end),
-        status: typeof fm.status === 'string' ? fm.status : '',
+        status: typeof fm.status === 'string' ? fm.status : '', repeat: typeof fm.repeat === 'string' ? fm.repeat : '',
         projectPath: linkedProject?.path || (rawProject ? KEEP_PROJECT : ''), memo: '',
         reminderMinutes: readReminderMinutes(fm.reminder_minutes), remindersEnabled: fm.reminders_enabled !== false } };
   }

@@ -33,6 +33,7 @@ export interface EventInput {
   title: string; start: string; end: string; status: string; projectPath: string; memo: string;
   reminderMinutes?: number[];
   remindersEnabled?: boolean;
+  repeat?: string;
 }
 export const MINUTE_MS = 60_000;
 export const DEFAULT_REMINDER_MINUTES = 10;
@@ -86,6 +87,7 @@ export function updateEventDocument(content: string, input: EventInput, project:
   fm.reminder_minutes = checked.reminderMinutes ?? null;
   if (input.remindersEnabled === false) fm.reminders_enabled = false;
   else if (input.remindersEnabled === true) delete fm.reminders_enabled;
+  if (input.repeat !== undefined) fm.repeat = input.repeat || null;
   const header = yaml.stringify(fm).trimEnd().replace(/\r?\n/g, newline);
   const updated = `---${newline}${header}${newline}---${newline}${body}`;
   return input.memo.trim() ? appendMemo(updated, input.memo, stamp) : updated;
@@ -110,6 +112,7 @@ export function renderEvent(template: string, input: EventInput, projectLink: st
   fm.reminder_minutes = value.reminderMinutes ?? null;
   if (input.remindersEnabled === false) fm.reminders_enabled = false;
   else if (input.remindersEnabled === true) delete fm.reminders_enabled;
+  if (input.repeat) fm.repeat = input.repeat;
   fm.project = projectLink || null;
   const body = expanded.slice(match[0].length);
   let content = `---\n${yaml.stringify(fm).trimEnd()}\n---\n${body}`;

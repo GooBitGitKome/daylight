@@ -285,5 +285,10 @@
   "詳細を開く": "Details öffnen",
   "新しいタブで開く": "In neuem Tab öffnen",
   "親タスクから外す": "Von übergeordneter Aufgabe lösen",
-  "ドロップして親タスクから外す": "Ablegen, um von der übergeordneten Aufgabe zu lösen"
+  "ドロップして親タスクから外す": "Ablegen, um von der übergeordneten Aufgabe zu lösen",
+  "繰り返し": "Wiederholen",
+  "繰り返さない": "Nicht wiederholen",
+  "毎日": "Täglich",
+  "平日（月〜金）": "Werktags (Mo–Fr)",
+  "毎週": "Wöchentlich"
 }
