@@ -3,15 +3,16 @@ import { DEFAULT_LANGUAGE, LANGUAGE_INFO, LANGUAGES, Language, locale, parseLang
 import React from 'preact/compat';
 import { createRoot } from 'preact/compat/client';
 type Root = ReturnType<typeof createRoot>;
-import { ItemView, MarkdownRenderChild, Notice, Platform, Plugin, PluginSettingTab, Setting, WorkspaceLeaf, addIcon, parseYaml, requireApiVersion } from 'obsidian';
+import { ItemView, MarkdownRenderChild, Notice, Platform, Plugin, PluginSettingTab, Setting, WorkspaceLeaf, addIcon, parseYaml, requestUrl, requireApiVersion } from 'obsidian';
 import { Daylight } from './Daylight';
 import { DaylightStore } from './store';
-import { validDay } from './model';
+import { dayKey, moveDay, validDay } from './model';
 import { DAYLIGHT_ICON, DAYLIGHT_ICON_SVG } from './icon';
 import { DEFAULT_ROOT, storageRoot } from './storage';
 import { DEFAULT_REMINDER_MINUTES, isReminderMinute, parseReminderMinute } from './event';
 import { startEventReminders } from './reminders';
 import { isReminderTone, REMINDER_TONES, ReminderSound, type ReminderTone } from './reminder-sound';
+import { CalendarFeed, CalendarSource, calendarUrl, DEFAULT_CALENDAR_COLOR, isGoogleWebLink } from './calendar';
 
 const timerHost = window;
 
@@ -20,12 +21,22 @@ interface DaylightSettings {
   openOnStartup: boolean; rootFolder: string; sortOrderGap: number; language: Language;
   defaultReminderMinutes: number; reminderSound: boolean;
   reminderTone: ReminderTone; reminderVolume: number;
+  calendars: CalendarSource[];
 }
 const DEFAULT_SETTINGS: DaylightSettings = {
   openOnStartup: false, rootFolder: DEFAULT_ROOT, sortOrderGap: 10000, language: DEFAULT_LANGUAGE,
   defaultReminderMinutes: DEFAULT_REMINDER_MINUTES, reminderSound: true,
   reminderTone: 'original', reminderVolume: 100,
+  calendars: [],
 };
+
+function parseCalendars(value: unknown): CalendarSource[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(isRecord).filter(row => typeof row.url === 'string').map(row => ({
+    name: typeof row.name === 'string' ? row.name : '', url: String(row.url),
+    color: typeof row.color === 'string' && /^#[0-9a-f]{6}$/i.test(row.color) ? row.color : DEFAULT_CALENDAR_COLOR,
+  }));
+}
 
 class DaylightSettingTab extends PluginSettingTab {
   constructor(private dashboard: DaylightPlugin) { super(dashboard.app, dashboard); }
@@ -40,6 +51,8 @@ class DaylightSettingTab extends PluginSettingTab {
       { name: t("リマインダーの通知"), desc: '', render: (setting: Setting) => this.renderReminderNotification(setting) },
       { name: t("通知音の種類"), desc: '', render: (setting: Setting) => this.renderReminderTone(setting) },
       { name: t("通知音の音量"), desc: '', render: (setting: Setting) => this.renderReminderVolume(setting) },
+      ...this.dashboard.settings.calendars.map((calendar, index) => ({ name: calendar.name || t("カレンダー {0}", index + 1), desc: t("Googleカレンダーの「iCal形式の非公開URL」を入力します。予定をタイムラインに表示し、今日の予定を通知の対象にします。"), render: (setting: Setting) => this.renderCalendar(setting, index) })),
+      { name: t("カレンダーを追加"), desc: t("登録したURLにだけ接続し、15分ごとと画面に戻ったときに予定を取得します。URLを登録しない限り外部とは通信しません。"), render: (setting: Setting) => this.renderAddCalendar(setting) },
     ];
   }
   // Obsidian versions before 1.13 still need the imperative renderer.
@@ -184,6 +197,31 @@ class DaylightSettingTab extends PluginSettingTab {
       }
     });
   }
+  private renderCalendar(setting: Setting, index: number) {
+    const draft = { ...this.dashboard.settings.calendars[index] };
+    setting
+      .addText(text => text.setPlaceholder(t("カレンダー名")).setValue(draft.name).onChange(value => { draft.name = value; }))
+      .addText(text => { text.inputEl.type = 'password'; text.setPlaceholder('https://calendar.google.com/calendar/ical/…/basic.ics').setValue(draft.url).onChange(value => { draft.url = value; }); })
+      .addColorPicker(picker => picker.setValue(draft.color).onChange(value => { draft.color = value; }))
+      .addButton(button => button.setButtonText(t("保存")).onClick(async () => {
+        if (!/^(https?|webcal):\/\/\S+$/i.test(draft.url.trim())) { new Notice(t("https:// で始まるiCalのURLを入力してください。")); return; }
+        if (isGoogleWebLink(draft.url)) { new Notice(t("Googleカレンダーの「iCal形式の非公開URL」を指定してください（…/calendar/ical/…/basic.ics）。")); return; }
+        await this.saveCalendars(this.dashboard.settings.calendars.map((row, i) => i === index ? { ...draft, url: draft.url.trim() } : row), t("カレンダーを保存しました。"));
+      }))
+      .addExtraButton(button => button.setIcon('trash-2').setTooltip(t("削除")).onClick(() => void this.saveCalendars(this.dashboard.settings.calendars.filter((_, i) => i !== index))));
+  }
+  private renderAddCalendar(setting: Setting) {
+    setting.addButton(button => button.setButtonText(t("カレンダーを追加")).onClick(() => {
+      this.dashboard.settings.calendars = [...this.dashboard.settings.calendars, { name: '', url: '', color: DEFAULT_CALENDAR_COLOR }];
+      this.refresh();
+    }));
+  }
+  private async saveCalendars(next: CalendarSource[], message?: string) {
+    const previous = this.dashboard.settings.calendars;
+    this.dashboard.settings.calendars = next;
+    try { await this.dashboard.saveSettings(); if (message) new Notice(message); this.refresh(); }
+    catch { this.dashboard.settings.calendars = previous; new Notice(t("設定を保存できませんでした。")); }
+  }
 }
 class Boundary extends React.Component<{ children: React.ReactNode }, { error: boolean }> {
   state = { error: false };
@@ -194,30 +232,32 @@ class Boundary extends React.Component<{ children: React.ReactNode }, { error: b
   componentDidCatch(error: Error) { console.error('Daylight:', error); }
   render() { return this.state.error ? <p className="daylight-error" role="alert">{t("表示できませんでした。ビューを開き直してください。")}</p> : this.props.children; }
 }
-function render(root: Root, store: DaylightStore, date: string | null = null) {
-  root.render(<Boundary><Daylight store={store} initialDate={date} /></Boundary>);
+function render(root: Root, store: DaylightStore, calendar: CalendarFeed, date: string | null = null) {
+  root.render(<Boundary><Daylight store={store} initialDate={date} calendar={calendar} /></Boundary>);
 }
 class DaylightView extends ItemView {
   private root: Root | null = null;
-  constructor(leaf: WorkspaceLeaf, private store: DaylightStore) { super(leaf); }
+  constructor(leaf: WorkspaceLeaf, private store: DaylightStore, private calendar: CalendarFeed) { super(leaf); }
   getViewType() { return VIEW_TYPE; }
   getDisplayText() { return 'Daylight'; }
   getIcon() { return DAYLIGHT_ICON; }
   async onOpen() {
     this.contentEl.empty(); this.contentEl.addClass('daylight-host');
-    this.root = createRoot(this.contentEl); render(this.root, this.store);
+    this.root = createRoot(this.contentEl); render(this.root, this.store, this.calendar);
   }
   async onClose() { this.root?.unmount(); this.root = null; }
 }
 class DaylightEmbed extends MarkdownRenderChild {
   private root: Root | null = null;
-  constructor(el: HTMLElement, private store: DaylightStore, private date: string | null) { super(el); }
-  onload() { this.containerEl.addClass('daylight-host', 'daylight-embed'); this.root = createRoot(this.containerEl); render(this.root, this.store, this.date); }
+  constructor(el: HTMLElement, private store: DaylightStore, private calendar: CalendarFeed, private date: string | null) { super(el); }
+  onload() { this.containerEl.addClass('daylight-host', 'daylight-embed'); this.root = createRoot(this.containerEl); render(this.root, this.store, this.calendar, this.date); }
   onunload() { this.root?.unmount(); this.root = null; }
 }
 export default class DaylightPlugin extends Plugin {
   store!: DaylightStore;
   private readonly reminderAudio = new ReminderSound();
+  private readonly calendar = new CalendarFeed(async url => (await requestUrl({ url })).text, timerHost);
+  private calendarKey = '';
   private openCommand: import('obsidian').Command | null = null;
   settings: DaylightSettings = { ...DEFAULT_SETTINGS };
   async onload() {
@@ -234,6 +274,7 @@ export default class DaylightPlugin extends Plugin {
       reminderTone: isReminderTone(saved.reminderTone) ? saved.reminderTone : DEFAULT_SETTINGS.reminderTone,
       reminderVolume: typeof saved.reminderVolume === 'number' && Number.isInteger(saved.reminderVolume) && saved.reminderVolume >= 0 && saved.reminderVolume <= 100
         ? saved.reminderVolume : DEFAULT_SETTINGS.reminderVolume,
+      calendars: parseCalendars(saved.calendars),
     };
     if (saved && Object.hasOwn(saved,'enableKanban')) await this.saveData(this.settings);
     setLanguage(this.settings.language);
@@ -255,8 +296,11 @@ export default class DaylightPlugin extends Plugin {
     this.app.workspace.iterateAllLeaves(leaf => prepareAudioOnInteraction(leaf.getContainer().win));
     this.registerEvent(this.app.workspace.on('window-open', (_, win) => prepareAudioOnInteraction(win)));
     this.register(() => this.reminderAudio.close());
-    this.register(startEventReminders(timerHost, this.store, (title, start) => { void this.showEventReminder(title, start); }));
-    this.registerView(VIEW_TYPE, leaf => new DaylightView(leaf, this.store));
+    // Calendar events from today and tomorrow can fall within a reminder window; all-day ones are skipped.
+    const reminderItems = () => [...this.calendar.itemsFor(dayKey()), ...this.calendar.itemsFor(moveDay(dayKey(), 1))];
+    this.register(startEventReminders(timerHost, this.store, (title, start) => { void this.showEventReminder(title, start); }, { items: reminderItems, subscribe: this.calendar.subscribe }));
+    this.registerDomEvent(timerHost, 'focus', () => this.calendar.refreshIfStale());
+    this.registerView(VIEW_TYPE, leaf => new DaylightView(leaf, this.store, this.calendar));
     const openInNewTab = async () => {
       const leaf = this.app.workspace.getLeaf('tab');
       await leaf.setViewState({ type: VIEW_TYPE, active: true });
@@ -284,15 +328,17 @@ export default class DaylightPlugin extends Plugin {
     this.register(() => {
       active = false;
       if (readyFrame && typeof cancelAnimationFrame === 'function') timerHost.cancelAnimationFrame(readyFrame);
+      this.calendar.stop();
     });
+    const markReady = () => { this.store.markReady(); this.applyCalendars(); };
     const finishStartup = () => {
       if (!active) return;
-      if (typeof requestAnimationFrame !== 'function') { this.store.markReady(); return; }
+      if (typeof requestAnimationFrame !== 'function') { markReady(); return; }
       readyFrame = timerHost.requestAnimationFrame(() => {
         if (!active) return;
         readyFrame = timerHost.requestAnimationFrame(() => {
           readyFrame = 0;
-          if (active) this.store.markReady();
+          if (active) markReady();
         });
       });
     };
@@ -331,7 +377,7 @@ export default class DaylightPlugin extends Plugin {
           const daily = ctx.sourcePath.match(/^daily_notes\/01_daily\/(\d{4}-\d{2}-\d{2})\.md$/)?.[1];
           date = daily && validDay(daily) ? daily : null;
         }
-        ctx.addChild(new DaylightEmbed(el, this.store, date));
+        ctx.addChild(new DaylightEmbed(el, this.store, this.calendar, date));
       } catch (e) { el.createEl('p', { cls: 'daylight-error', text: (e as Error).message }); }
     });
   }
@@ -343,6 +389,16 @@ export default class DaylightPlugin extends Plugin {
     setLanguage(this.settings.language);
     if (this.openCommand) this.openCommand.name = t("ダッシュボードを新しいタブで開く");
     this.store.invalidate();
+    this.applyCalendars();
+  }
+  /** Re-fetch only when the subscribed URLs or their display changed, and never before startup. */
+  private applyCalendars() {
+    if (!this.store.isReady()) return;
+    const sources = this.settings.calendars.filter(source => calendarUrl(source.url));
+    const key = JSON.stringify(sources);
+    if (key === this.calendarKey) return;
+    this.calendarKey = key;
+    void this.calendar.configure(sources);
   }
   async showEventReminder(title: string, start: number, test = false) {
     const dateAndTime = new Intl.DateTimeFormat(locale(), { dateStyle: 'medium', timeStyle: 'short' }).format(start);

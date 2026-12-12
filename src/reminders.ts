@@ -1,14 +1,18 @@
 import { MINUTE_MS } from './event';
-import { isActive } from './model';
+import { isActive, Item } from './model';
 import type { DaylightStore } from './store';
+
+/** Read-only events that have no note, such as subscribed calendar entries. */
+export interface ExternalReminderSource { items(): Item[]; subscribe(listener: () => void): () => void }
 
 export function startEventReminders(
   timerHost: Pick<Window, 'setTimeout' | 'clearTimeout'>,
   store: Pick<DaylightStore, 'app' | 'defaultReminderMinutes' | 'isReady' | 'items' | 'subscribe'>,
   notify: (title: string, start: number) => void,
+  external?: ExternalReminderSource,
 ) {
   let timer: number | undefined;
-  const delivered = new Map<number, Set<object>>();
+  const delivered = new Map<number, Set<object | string>>();
 
   const check = () => {
     if (timer !== undefined) timerHost.clearTimeout(timer);
@@ -23,7 +27,8 @@ export function startEventReminders(
     }
 
     let next = Infinity;
-    for (const event of store.items()) {
+    for (const event of external ? [...store.items(), ...external.items()] : store.items()) {
+      if (event.allDay) continue;
       if (event.kind !== 'event' || event.start === null || event.remindersEnabled === false || event.archived || !isActive(event)) continue;
       const offsets = event.reminderMinutes ?? [store.defaultReminderMinutes];
       for (const minutes of offsets) {
@@ -35,11 +40,12 @@ export function startEventReminders(
         }
 
         // A TFile keeps its identity when renamed, including from another Daylight tab.
-        const file = store.app.vault.getAbstractFileByPath(event.path);
-        if (!file) continue;
-        const files = delivered.get(time) ?? new Set<object>();
-        if (files.has(file)) continue;
-        files.add(file);
+        // Calendar entries have no note; their path is already unique per event and start.
+        const identity = event.calendar ? event.path : store.app.vault.getAbstractFileByPath(event.path);
+        if (!identity) continue;
+        const files = delivered.get(time) ?? new Set<object | string>();
+        if (files.has(identity)) continue;
+        files.add(identity);
         delivered.set(time, files);
         notify(event.title, event.start);
       }
@@ -52,9 +58,11 @@ export function startEventReminders(
   };
 
   const unsubscribe = store.subscribe(check);
+  const unsubscribeExternal = external?.subscribe(check);
   check();
   return () => {
     unsubscribe();
+    unsubscribeExternal?.();
     if (timer !== undefined) timerHost.clearTimeout(timer);
   };
 }

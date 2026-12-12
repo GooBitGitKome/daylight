@@ -19,6 +19,9 @@ export interface Item {
   taskSessions?: WorkSession[];
   reminderMinutes?: number[];
   remindersEnabled?: boolean;
+  /** Read-only event from a subscribed calendar; never backed by a note. */
+  calendar?: { name: string; color: string; link: string };
+  allDay?: boolean;
 }
 export const isStatus = (value: string): value is Status => Object.hasOwn(STATUS, value);
 export const isActive = (item: Item) => !['done', 'cancelled'].includes(item.status);

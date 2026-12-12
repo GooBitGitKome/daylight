@@ -15,6 +15,7 @@ import { Kanban, kanbanTasks } from './Kanban';
 import { TaskProperties } from './TaskProperties';
 import { submitOnCommandEnter } from './shortcuts';
 import { centeredScrollTop, dayKey, dayStart, hasSchedule, isActive, isStatus, Item, moveDay, STATUS, TaskTab, timeline, timelineCandidates, timeLabel } from './model';
+import type { CalendarFeed } from './calendar';
 
 function Icon({ name, size = 16 }: { name: string; size?: number }) {
   const paths: Record<string, React.ReactNode> = {
@@ -28,7 +29,10 @@ function Icon({ name, size = 16 }: { name: string; size?: number }) {
   };
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name] ?? paths.task}</svg>;
 }
-const stateColor = (item: Item) => ({ '--daylight-state': isStatus(item.status) ? STATUS[item.status].color : '#94a3b8' } as CSSProperties);
+const stateColor = (item: Item) => ({ '--daylight-state': item.calendar?.color ?? (isStatus(item.status) ? STATUS[item.status].color : '#94a3b8') } as CSSProperties);
+const noCalendar = { subscribe: () => () => {}, snapshot: () => 0 };
+// Obsidian routes external URLs opened from the app window to the system browser.
+const openCalendarEvent = (item: Item) => { if (item.calendar) window.open(item.calendar.link); };
 function StatusSelect({ item, store }: { item: Item; store: DaylightStore }) {
   useLanguage();
   const [busy, setBusy] = useState(false);
@@ -42,9 +46,12 @@ function StatusSelect({ item, store }: { item: Item; store: DaylightStore }) {
     {Object.entries(STATUS).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}
   </select>;
 }
-function Timeline({ items, day, now, store, onSelect, projectPath }: { items: Item[]; day: string; now: number; store: DaylightStore; onSelect: (path: string, event?: TargetedMouseEvent<HTMLElement>) => void; projectPath: string }) {
+function Timeline({ items, day, now, store, onSelect, projectPath, calendar }: { items: Item[]; day: string; now: number; store: DaylightStore; onSelect: (path: string, event?: TargetedMouseEvent<HTMLElement>) => void; projectPath: string; calendar?: CalendarFeed }) {
   useLanguage();
-  const candidates = useMemo(() => timelineCandidates(items, day), [items, day]);
+  const calendarRevision = useSyncExternalStore(calendar?.subscribe ?? noCalendar.subscribe, calendar?.snapshot ?? noCalendar.snapshot);
+  const calendarItems = useMemo(() => calendar ? calendar.itemsFor(day) : [], [calendar, calendarRevision, day]);
+  const allDay = useMemo(() => calendarItems.filter(item => item.allDay), [calendarItems]);
+  const candidates = useMemo(() => timelineCandidates([...items, ...calendarItems.filter(item => !item.allDay)], day), [items, calendarItems, day]);
   const running = useMemo(() => candidates.some(isTaskRunning), [candidates]);
   const timelineNow = running ? now : 0;
   const slots = useMemo(() => timeline(candidates, day, timelineNow), [candidates, day, timelineNow]);
@@ -77,24 +84,31 @@ function Timeline({ items, day, now, store, onSelect, projectPath }: { items: It
   }, [day, firstHour]);
   const nowMinute = (now - dayStart(day)) / 60000;
   return <section className="daylight-panel daylight-schedule">
-    <div className="daylight-section-head"><h2>{t("タイムライン")}</h2><span className="daylight-count">{slots.length}</span><button className="daylight-icon-button daylight-add-event" aria-label={t("予定を追加")} onClick={() => openEventModal(store,rangeDateTimes(day,{start:540,end:600}),projectPath)}>＋</button></div>
+    <div className="daylight-section-head"><h2>{t("タイムライン")}</h2><span className="daylight-count">{slots.length}</span>
+      {calendar?.enabled && <button className={`daylight-icon-button daylight-calendar-refresh${calendar.error ? ' has-error' : ''}`} disabled={calendar.loading} aria-label={t("カレンダーを再取得")}
+        title={[calendar.fetchedAt !== null ? t("最終取得 {0}", timeLabel(calendar.fetchedAt)) : '', calendar.error ? t("カレンダーの取得に失敗しました: {0}", calendar.error) : ''].filter(Boolean).join('\n') || t("カレンダーを再取得")}
+        onClick={() => void calendar.refresh()}>{calendar.loading ? '…' : '↻'}{calendar.fetchedAt !== null && <span>{timeLabel(calendar.fetchedAt)}</span>}{calendar.error && <span aria-hidden="true">!</span>}</button>}
+      <button className="daylight-icon-button daylight-add-event" aria-label={t("予定を追加")} onClick={() => openEventModal(store,rangeDateTimes(day,{start:540,end:600}),projectPath)}>＋</button></div>
+    {allDay.length > 0 && <div className="daylight-allday" aria-label={t("終日")}>{allDay.map(item =>
+      <button key={item.path} type="button" className="daylight-allday-chip" style={stateColor(item)} title={`${item.title} · ${item.calendar!.name}`} onClick={() => openCalendarEvent(item)}>{item.title}</button>)}</div>}
     <div className="daylight-timeline-scroll" ref={scroller}>
       <div className="daylight-timeline" style={{ height: total + 28 }}>
         {Array.from({ length: lastHour - firstHour + 1 }, (_, i) => firstHour + i).map(hour =>
           <div className="daylight-hour" key={hour} style={{ top: (hour - firstHour) * 60 }}><time>{String(hour).padStart(2, '0')}:00</time><span /></div>)}
         <TimeSelection key={day} day={day} scroller={scroller} onConfirm={range => openEventModal(store,range,projectPath)}>
-          {slots.map((slot, idx) => <article key={`${slot.item.path}:${slot.source}:${slot.from}:${idx}`} className={`daylight-slot daylight-slot-${slot.item.kind}${slot.source === 'actual' ? ' daylight-slot-actual' : ''}${slot.running ? ' is-running' : ''}`} style={{
+          {slots.map((slot, idx) => <article key={`${slot.item.path}:${slot.source}:${slot.from}:${idx}`} className={`daylight-slot daylight-slot-${slot.item.kind}${slot.item.calendar ? ' daylight-slot-calendar' : ''}${slot.source === 'actual' ? ' daylight-slot-actual' : ''}${slot.running ? ' is-running' : ''}`} style={{
             ...stateColor(slot.item), top: slot.start - start, height: Math.min(total - (slot.start - start), Math.max(slot.source === 'actual' ? 2 : 26, slot.end - slot.start)),
             left: `${slot.column * 100 / slot.columns}%`, width: `calc(${100 / slot.columns}% - 5px)`,
-          }} title={`${slot.item.title} · ${slot.source === 'actual' ? t("実績") : t("予定")} ${timeLabel(slot.from)}–${slot.running ? t("実行中") : timeLabel(slot.to)}${slot.item.projectLabel ? ' · ' + slot.item.projectLabel : ''}`} onClick={e => {
-            if (!(e.target as Element).closest('button,select,input,textarea')) onSelect(slot.item.path, e);
+          }} title={`${slot.item.title} · ${slot.item.calendar ? slot.item.calendar.name : slot.source === 'actual' ? t("実績") : t("予定")} ${timeLabel(slot.from)}–${slot.running ? t("実行中") : timeLabel(slot.to)}${!slot.item.calendar && slot.item.projectLabel ? ' · ' + slot.item.projectLabel : ''}`} onClick={e => {
+            if ((e.target as Element).closest('button,select,input,textarea')) return;
+            if (slot.item.calendar) openCalendarEvent(slot.item); else onSelect(slot.item.path, e);
           }}>
-            <button className="daylight-slot-main" onClick={e => onSelect(slot.item.path, e)}>
+            <button className="daylight-slot-main" aria-label={slot.item.calendar ? t("Googleカレンダーで開く") : undefined} onClick={e => { if (slot.item.calendar) openCalendarEvent(slot.item); else onSelect(slot.item.path, e); }}>
               <span className="daylight-slot-heading"><Icon name={slot.item.kind} size={13} /><strong>{slot.item.title}</strong></span>
               {slot.end - slot.start >= 42 && <time>{slot.source === 'actual' ? t("実績") : ''}{timeLabel(slot.from)}–{slot.running ? t("実行中") : timeLabel(slot.to)}</time>}
               {slot.end - slot.start >= 76 && slot.item.projectLabel && <span className="daylight-slot-project">{slot.item.projectLabel}</span>}
             </button>
-            {slot.end - slot.start >= 104 && <StatusSelect item={slot.item} store={store} />}
+            {!slot.item.calendar && slot.end - slot.start >= 104 && <StatusSelect item={slot.item} store={store} />}
           </article>)}
           {day === dayKey(now) && nowMinute >= start && nowMinute <= lastHour * 60 && <div className="daylight-now" style={{ top: nowMinute - start }}><span /></div>}
         </TimeSelection>
@@ -158,17 +172,17 @@ function Loading({ language }: { language: Language }) {
   </div>;
 }
 
-export function Daylight({ store, initialDate = null }: { store: DaylightStore; initialDate?: string | null }) {
+export function Daylight({ store, initialDate = null, calendar }: { store: DaylightStore; initialDate?: string | null; calendar?: CalendarFeed }) {
   useLanguage();
   const readySnapshot = store.isReady ?? alwaysReady;
   const ready = useSyncExternalStore(store.subscribe, readySnapshot);
   useSyncExternalStore(store.subscribe, store.snapshot);
   const language = store.language ?? DEFAULT_LANGUAGE;
   if (!ready) return <Loading language={language} />;
-  return <PreparedDashboard store={store} initialDate={initialDate} />;
+  return <PreparedDashboard store={store} initialDate={initialDate} calendar={calendar} />;
 }
 
-function PreparedDashboard({ store, initialDate }: { store: DaylightStore; initialDate: string | null }) {
+function PreparedDashboard({ store, initialDate, calendar }: { store: DaylightStore; initialDate: string | null; calendar?: CalendarFeed }) {
   useLanguage();
   const [visible, setVisible] = useState(false);
   const host = useRef<HTMLDivElement>(null);
@@ -183,13 +197,13 @@ function PreparedDashboard({ store, initialDate }: { store: DaylightStore; initi
   }, []);
   return <div className="daylight-prepared" ref={host}>
     <div className={visible ? '' : 'daylight-pending'} aria-hidden={!visible} inert={!visible}>
-      <DaylightDashboard store={store} initialDate={initialDate} />
+      <DaylightDashboard store={store} initialDate={initialDate} calendar={calendar} />
     </div>
     {!visible && <div className="daylight-loading-overlay"><Loading language={store.language ?? DEFAULT_LANGUAGE} /></div>}
   </div>;
 }
 
-function DaylightDashboard({ store, initialDate = null }: { store: DaylightStore; initialDate?: string | null }) {
+function DaylightDashboard({ store, initialDate = null, calendar }: { store: DaylightStore; initialDate?: string | null; calendar?: CalendarFeed }) {
   useLanguage();
   const revision = useSyncExternalStore(store.subscribe, store.snapshot);
   const items = useMemo(() => store.items(), [store, revision]);
@@ -209,6 +223,9 @@ function DaylightDashboard({ store, initialDate = null }: { store: DaylightStore
   };
   const close = () => { setSelected(null); focusReturn.current?.focus(); };
   const scoped = useMemo(() => items.filter(i => !project || i.kind === 'project' || i.projectPath === project), [items, project]);
+  const calendarRevision = useSyncExternalStore(calendar?.subscribe ?? noCalendar.subscribe, calendar?.snapshot ?? noCalendar.snapshot);
+  // A new function per feed revision makes the month view recount after each fetch.
+  const calendarItems = useMemo(() => calendar ? (date: string) => calendar.itemsFor(date) : undefined, [calendar, calendarRevision]);
   const boardTasks = useMemo(() => kanbanTasks(scoped,day,tab),[scoped,day,tab]);
   const projects = items.filter(i => i.kind === 'project' && !i.archived && isActive(i));
   const projectCounts = useMemo(() => {
@@ -224,14 +241,14 @@ function DaylightDashboard({ store, initialDate = null }: { store: DaylightStore
   return <div className={`daylight-app${selectedItem ? ' daylight-has-detail' : ''}`} ref={root} onKeyDown={e => { if (e.key === 'Escape' && selected) { e.stopPropagation(); close(); } }}>
     <header className="daylight-header">
       <div className="daylight-date-nav"><button className="daylight-icon-button" aria-label={t("前日")} onClick={() => setDay(moveDay(day, -1))}><Icon name="left" /></button>
-        <DatePicker day={day} today={dayKey(now)} items={scoped} onChange={setDay} />
+        <DatePicker day={day} today={dayKey(now)} items={scoped} calendarItems={calendarItems} onChange={setDay} />
         <button className="daylight-icon-button" aria-label={t("翌日")} onClick={() => setDay(moveDay(day, 1))}><Icon name="right" /></button>
       </div>
       <div className="daylight-header-options">{project && <button className="daylight-filter-chip" onClick={() => setProject(null)}>{currentProject?.title ?? t("プロジェクト")}<Icon name="close" size={12} /></button>}
       </div>
     </header>
     <div className="daylight-layout">
-      <Timeline items={scoped} day={day} now={now} store={store} onSelect={select} projectPath={project ?? ''} />
+      <Timeline items={scoped} day={day} now={now} store={store} onSelect={select} projectPath={project ?? ''} calendar={calendar} />
       <div className="daylight-side">
         <section className="daylight-panel daylight-tasks">
           <div className="daylight-section-head"><h2>{t("タスク")}</h2><span className="daylight-count">{boardTasks.length}</span><button className="daylight-icon-button daylight-add-item" aria-label={t("タスクを追加")} title={t("タスクを追加")} onClick={() => openTaskModal(store,tab === 'unscheduled' ? '' : day,project ?? '')}>＋</button></div>

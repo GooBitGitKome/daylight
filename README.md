@@ -39,6 +39,8 @@ See meetings and scheduled work together, with a current-time line to find your 
 
 Drag an empty area to select a time range, adjust its handles, and add an event. Selection uses 30-minute steps; the event form lets you set times to the minute. Click an existing event to edit it.
 
+Optionally add Google Calendar (or any iCal feed) through its secret iCal address: events of the day you are viewing appear on the timeline as read-only blocks in the calendar's color, all-day events as chips above it. Timed calendar events also get event reminders at the default reminder time.
+
 ### Keep tasks moving
 
 ![Create a task, start it with play, drag another card into progress, pause and resume, then finish with two sessions totaling 45 minutes.](docs/videos/tasks.en.gif)
@@ -75,7 +77,7 @@ Tasks, events, and projects are Markdown files you can open and edit normally. D
 
 ## Privacy and compatibility
 
-- **Works offline:** the plugin makes no network requests and includes no telemetry, ads, payments, or account requirement.
+- **No network unless you add a calendar:** the plugin makes no network requests by default and includes no telemetry, ads, payments, or account requirement. If you add an iCal calendar URL, it fetches only that URL (every 15 minutes and when you return to the app) to show its events. The URL is stored in the plugin settings inside your vault; treat it like a password and keep that file out of any repository you push.
 - **Vault storage:** notes, templates, and plugin settings stay inside your vault. The plugin does not access files outside the vault. Obsidian Sync or another sync service you enable operates separately.
 - **Platforms:** desktop and mobile, with Obsidian **1.8.7 or later**. Both light and dark themes are supported.
 

@@ -285,5 +285,20 @@
   "詳細を開く": "Ouvrir les détails",
   "新しいタブで開く": "Ouvrir dans un nouvel onglet",
   "親タスクから外す": "Détacher de la tâche parente",
-  "ドロップして親タスクから外す": "Déposer pour détacher de la tâche parente"
+  "ドロップして親タスクから外す": "Déposer pour détacher de la tâche parente",
+  "カレンダーを再取得": "Actualiser les calendriers",
+  "最終取得 {0}": "Dernière récupération {0}",
+  "カレンダーの取得に失敗しました: {0}": "Impossible de récupérer le calendrier : {0}",
+  "終日": "Toute la journée",
+  "Googleカレンダーで開く": "Ouvrir dans Google Agenda",
+  "カレンダー {0}": "Calendrier {0}",
+  "Googleカレンダーの「iCal形式の非公開URL」を入力します。予定をタイムラインに表示し、今日の予定を通知の対象にします。": "Saisissez l’« adresse secrète au format iCal » de Google Agenda. Ses événements s’affichent dans la chronologie et ceux du jour sont notifiés.",
+  "カレンダーを追加": "Ajouter un calendrier",
+  "登録したURLにだけ接続し、15分ごとと画面に戻ったときに予定を取得します。URLを登録しない限り外部とは通信しません。": "Se connecte uniquement aux URL ajoutées et récupère les événements toutes les 15 minutes et au retour dans l’application. Aucune communication sans URL.",
+  "カレンダー名": "Nom du calendrier",
+  "https:// で始まるiCalのURLを入力してください。": "Saisissez une URL iCal commençant par https://.",
+  "カレンダーを保存しました。": "Calendrier enregistré.",
+  "Googleカレンダーの「iCal形式の非公開URL」を指定してください（…/calendar/ical/…/basic.ics）。": "Utilisez l’« adresse secrète au format iCal » de Google Agenda (…/calendar/ical/…/basic.ics).",
+  "URLにアクセスできません（HTTP {0}）。iCal形式の非公開URLか確認してください。": "Impossible d’accéder à l’URL (HTTP {0}). Vérifiez qu’il s’agit de l’adresse secrète iCal.",
+  "iCal形式のデータではありません。iCal形式の非公開URLか確認してください。": "La réponse n’est pas au format iCal. Vérifiez qu’il s’agit de l’adresse secrète iCal."
 }

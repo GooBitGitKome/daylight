@@ -285,5 +285,20 @@
   "詳細を開く": "Abrir detalles",
   "新しいタブで開く": "Abrir en una pestaña nueva",
   "親タスクから外す": "Quitar de la tarea principal",
-  "ドロップして親タスクから外す": "Suelta para quitar de la tarea principal"
+  "ドロップして親タスクから外す": "Suelta para quitar de la tarea principal",
+  "カレンダーを再取得": "Actualizar calendarios",
+  "最終取得 {0}": "Última obtención {0}",
+  "カレンダーの取得に失敗しました: {0}": "No se pudo obtener el calendario: {0}",
+  "終日": "Todo el día",
+  "Googleカレンダーで開く": "Abrir en Google Calendar",
+  "カレンダー {0}": "Calendario {0}",
+  "Googleカレンダーの「iCal形式の非公開URL」を入力します。予定をタイムラインに表示し、今日の予定を通知の対象にします。": "Introduce la «dirección secreta en formato iCal» de Google Calendar. Sus eventos se muestran en la línea de tiempo y los de hoy se incluyen en los avisos.",
+  "カレンダーを追加": "Añadir calendario",
+  "登録したURLにだけ接続し、15分ごとと画面に戻ったときに予定を取得します。URLを登録しない限り外部とは通信しません。": "Solo se conecta a las URL añadidas y obtiene los eventos cada 15 minutos y al volver a la app. Sin URL no hay comunicación externa.",
+  "カレンダー名": "Nombre del calendario",
+  "https:// で始まるiCalのURLを入力してください。": "Introduce una URL iCal que empiece por https://.",
+  "カレンダーを保存しました。": "Calendario guardado.",
+  "Googleカレンダーの「iCal形式の非公開URL」を指定してください（…/calendar/ical/…/basic.ics）。": "Usa la «dirección secreta en formato iCal» de Google Calendar (…/calendar/ical/…/basic.ics).",
+  "URLにアクセスできません（HTTP {0}）。iCal形式の非公開URLか確認してください。": "No se pudo acceder a la URL (HTTP {0}). Comprueba que sea la dirección secreta iCal.",
+  "iCal形式のデータではありません。iCal形式の非公開URLか確認してください。": "La respuesta no son datos iCal. Comprueba que sea la dirección secreta iCal."
 }

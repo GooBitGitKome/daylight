@@ -6,7 +6,7 @@ function Chevron({ right = false }: { right?: boolean }) {
   return <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={right ? 'm10 6 6 6-6 6' : 'm14 6-6 6 6 6'} /></svg>;
 }
 
-export function DatePicker({ day, today, items, onChange }: { day: string; today: string; items: Item[]; onChange: (date: string | null) => void }) {
+export function DatePicker({ day, today, items, calendarItems, onChange }: { day: string; today: string; items: Item[]; calendarItems?: (date: string) => Item[]; onChange: (date: string | null) => void }) {
   useLanguage();
   const weekdays = Array.from({length:7}, (_, i) => new Intl.DateTimeFormat(locale(), {weekday: "short"}).format(new Date(2026, 0, 5 + i)));
   const [open, setOpen] = useState(false), [month, setMonth] = useState(day), [focused, setFocused] = useState(day);
@@ -14,8 +14,8 @@ export function DatePicker({ day, today, items, onChange }: { day: string; today
   const cells = useMemo(() => monthDays(month), [month]);
   const counts = useMemo(() => !open ? new Map<string, number>() : new Map(cells.map(date => {
     const start = dayStart(date), end = dayStart(moveDay(date, 1));
-    return [date, items.filter(i => i.kind !== 'project' && (i.targetDate === date || (hasSchedule(i) && i.start! < end && i.end! > start))).length];
-  })), [open, cells, items]);
+    return [date, items.filter(i => i.kind !== 'project' && (i.targetDate === date || (hasSchedule(i) && i.start! < end && i.end! > start))).length + (calendarItems?.(date).length ?? 0)];
+  })), [open, cells, items, calendarItems]);
   const choose = (date: string | null) => { onChange(date); setOpen(false); trigger.current?.focus(); };
   useEffect(() => {
     if (!open) return;

@@ -285,5 +285,20 @@
   "詳細を開く": "Open details",
   "新しいタブで開く": "Open in new tab",
   "親タスクから外す": "Remove from parent task",
-  "ドロップして親タスクから外す": "Drop to remove from parent task"
+  "ドロップして親タスクから外す": "Drop to remove from parent task",
+  "カレンダーを再取得": "Refresh calendars",
+  "最終取得 {0}": "Last fetched {0}",
+  "カレンダーの取得に失敗しました: {0}": "Could not fetch calendar: {0}",
+  "終日": "All day",
+  "Googleカレンダーで開く": "Open in Google Calendar",
+  "カレンダー {0}": "Calendar {0}",
+  "Googleカレンダーの「iCal形式の非公開URL」を入力します。予定をタイムラインに表示し、今日の予定を通知の対象にします。": "Enter Google Calendar's \"Secret address in iCal format\". Its events are shown on the timeline, and today's events are included in notifications.",
+  "カレンダーを追加": "Add calendar",
+  "登録したURLにだけ接続し、15分ごとと画面に戻ったときに予定を取得します。URLを登録しない限り外部とは通信しません。": "Connects only to the URLs you add, fetching events every 15 minutes and when you return to the app. Nothing is sent anywhere unless a URL is added.",
+  "カレンダー名": "Calendar name",
+  "https:// で始まるiCalのURLを入力してください。": "Enter an iCal URL starting with https://.",
+  "カレンダーを保存しました。": "Calendar saved.",
+  "Googleカレンダーの「iCal形式の非公開URL」を指定してください（…/calendar/ical/…/basic.ics）。": "Use Google Calendar's \"Secret address in iCal format\" (…/calendar/ical/…/basic.ics).",
+  "URLにアクセスできません（HTTP {0}）。iCal形式の非公開URLか確認してください。": "The URL could not be accessed (HTTP {0}). Check that it is the secret iCal address.",
+  "iCal形式のデータではありません。iCal形式の非公開URLか確認してください。": "The response is not iCal data. Check that it is the secret iCal address."
 }

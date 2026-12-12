@@ -125,6 +125,13 @@
 .daylight-slot-heading strong { font-weight: 500; font-size: 11px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .daylight-slot time, .daylight-slot-project { display: block; font-size: 10px; color: var(--daylight-muted); padding-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .daylight-slot > .daylight-status { max-width: 100%; }
+.daylight-slot.daylight-slot-calendar { border-style: dashed; border-left-style: solid; border-left-width: 3px; background: color-mix(in srgb, var(--daylight-state) 14%, var(--daylight-surface)); }
+.daylight-allday { display: flex; flex-wrap: wrap; gap: 5px; padding: 0 17px 10px; }
+.daylight-app .daylight-allday-chip { max-width: 100%; height: auto; padding: 3px 8px; border: 1px solid color-mix(in srgb, var(--daylight-state) 40%, transparent); border-left: 3px solid var(--daylight-state); border-radius: 4px; background: color-mix(in srgb, var(--daylight-state) 12%, var(--daylight-surface)); color: var(--daylight-text); font-size: 11px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.daylight-app .daylight-section-head .daylight-calendar-refresh { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; width: auto; padding: 0 6px; font-size: 13px; }
+.daylight-calendar-refresh span { color: var(--daylight-muted); font-size: 10px; font-variant-numeric: tabular-nums; }
+.daylight-calendar-refresh.has-error span:last-child { color: #e68b83; font-weight: 600; }
+.daylight-app .daylight-section-head .daylight-calendar-refresh + .daylight-add-event { margin-left: 0; }
 .daylight-now { position: absolute; left: -5px; right: 0; height: 1px; background: #e68b83; pointer-events: none; z-index: 2; }
 .daylight-now span { display: block; width: 5px; height: 5px; border-radius: 50%; background: #e68b83; transform: translateY(-2px); }
 .daylight-timeline-empty { position: absolute; top: 150px; left: 65px; right: 10px; text-align: center; color: var(--daylight-muted); font-size: 12px; pointer-events: none; }

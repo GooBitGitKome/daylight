@@ -9,7 +9,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import React from 'preact/compat';
 import { renderToStaticMarkup } from 'preact-render-to-string';
-import { dateTime, Item } from '../src/model';
+import { dateTime, dayKey, Item, moveDay } from '../src/model';
 import { DatePicker } from '../src/DatePicker';
 
 test('closed date picker does not scan items to calculate calendar counts', () => {
@@ -17,7 +17,8 @@ test('closed date picker does not scan items to calculate calendar counts', () =
     if (key === 'filter') throw new Error('calendar counted items while closed');
     return Reflect.get(target, key, receiver);
   } });
-  const html = renderToStaticMarkup(React.createElement(DatePicker, {day:'2026-11-06', today:'2026-11-06', items, onChange:()=>{}}));
+  const calendarItems = () => { throw new Error('calendar expanded feed events while closed'); };
+  const html = renderToStaticMarkup(React.createElement(DatePicker, {day:'2026-11-06', today:'2026-11-06', items, calendarItems, onChange:()=>{}}));
   assert.ok(html.includes('日付を選択'));
 });
 
@@ -308,4 +309,24 @@ test('subtask rows detach outside card centres, re-parent on valid centres and c
   assert.equal(drop(grandchild,0.5),'detach');
   const actions=(item:Item)=>module.exports.cardMenuEntries(item,true).map(e=>e.action);
   assert.ok(actions(child).includes('detach'));assert.ok(!actions(base).includes('detach'));
+});
+
+test('calendar events of the selected day render as read-only timeline slots and all-day chips, with refresh status',async()=>{
+  const result=await build({entryPoints:[path.resolve('src/Daylight.tsx')],bundle:true,write:false,format:'cjs',platform:'node',external:['./i18n','obsidian','preact','preact/*']});
+  const module={exports:{} as any};const require=createRequire(path.join(process.cwd(),'package.json'));
+  vm.runInNewContext(result.outputFiles[0].text,{module,exports:module.exports,require:(id:string)=>id==='./i18n'?i18n:id==='obsidian'?{Notice:class{},Modal:class{}}:uiRequire(id,require),console,Intl,Date});
+  const today=moveDay(dayKey(),12);
+  const meeting:Item={path:'calendar:0:m@google.com:1',title:'Design review',kind:'event',status:'todo',targetDate:today,start:dateTime(`${today}T10:00:00`),end:dateTime(`${today}T13:00:00`),due:null,projectPath:null,projectLabel:'Work',archived:false,calendar:{name:'Work',color:'#ff0000',link:'https://calendar.google.com/calendar/r/day/2026/12/11'}};
+  const holiday:Item={...meeting,path:'calendar:0:h@google.com:2',title:'Holiday',allDay:true,start:dateTime(`${today}T00:00:00`),end:dateTime(`${moveDay(today,1)}T00:00:00`)};
+  const calendar={subscribe:()=>()=>{},snapshot:()=>1,itemsFor:(day:string)=>day===today?[meeting,holiday]:[],enabled:true,loading:false,fetchedAt:dateTime(`${dayKey()}T09:15:00`),error:'',refresh:async()=>{}};
+  const store={subscribe:()=>()=>{},snapshot:()=>1,items:()=>[]};
+  const html=renderToStaticMarkup(React.createElement(module.exports.Daylight,{store,calendar,initialDate:today}));
+  assert.ok(html.includes('daylight-slot-calendar'));assert.ok(html.includes('Design review'));
+  assert.ok(html.includes('--daylight-state:#ff0000'));
+  assert.ok(!html.includes('Design reviewの状態'),'calendar events have no status selector');
+  assert.match(html,/class="daylight-allday-chip"[^>]*>Holiday</);
+  assert.ok(!/daylight-slot[^"]*"[^>]*title="Holiday/.test(html),'all-day events are not drawn as timeline blocks');
+  assert.ok(html.includes('aria-label="カレンダーを再取得"'));assert.ok(html.includes('09:15'));
+  const other=renderToStaticMarkup(React.createElement(module.exports.Daylight,{store,calendar,initialDate:moveDay(today,1)}));
+  assert.ok(!other.includes('Design review'));assert.ok(!other.includes('Holiday'));
 });

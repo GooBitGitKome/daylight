@@ -18,4 +18,12 @@
 
 日付選択には前日・翌日の移動と月カレンダーを使い、日付の検証は実在する年月日か確認する。ローカル日付の境界を使うため、UTC日付による単純な切り替えとは異なる。
 
-**実装:** `src/model.ts`, `src/event.ts`, `src/TimeSelection.tsx`, `src/Daylight.tsx`, `src/DatePicker.tsx`。**主なテスト:** `tests/model.test.ts`, `tests/event.test.ts`, `tests/shortcuts.test.ts`。
+## 外部カレンダー（iCal）
+
+設定で登録したiCal URL（Googleカレンダーの「iCal形式の非公開URL」など、`webcal://` は `https://` として扱う）からフィード全体を取得し、選択している日付に重なる予定をタイムラインに表示する。URLを登録しない限り通信しない。Googleカレンダーの画面のURL（`/calendar/ical/` 以外）は保存時に拒否し、取得もしない。取得はObsidianの `requestUrl` で行い、起動処理の完了後、カレンダー設定の変更時、15分ごと、アプリに戻ったとき（前回の試行から1分以上経過している場合）、タイムライン見出しの再取得ボタンで実行する。
+
+予定はノートを作らない読み取り専用の項目として扱い、`ical.js` で繰り返し（RRULE・EXDATE・変更された回）とタイムゾーンを展開する。フィードは取得時に1回だけ解析し、日付ごとの展開結果は次の取得まで再利用する。`STATUS:CANCELLED` は表示しない。時間指定の予定はカレンダーの色の破線枠で表示し、状態の変更はできない。クリックすると予定の `URL`、なければGoogleカレンダーのその日の表示を開く。終日の予定はタイムライン上部に並べ、時間枠には描かない。プロジェクトの絞り込みに関係なく表示する。月カレンダーの日別件数には終日を含むカレンダーの予定も加え、カレンダーを開いている間だけ集計し、取得のたびに再集計する。
+
+カレンダーごとに最後に取得できたフィードを保持し、取得に失敗した場合はそれを表示し続け、再取得ボタンにエラーを示す。エラーにURLは含めない。最終取得時刻は再取得ボタンに表示する。今日と翌日の時間指定の予定は、予定のリマインダーと同じ仕組みで既定のリマインダー時間（設定「既定のリマインダー」）に通知する。ノートがないため、同じ予定・同じ開始時刻の通知は予定のパスで1回に絞る。終日の予定は通知しない。
+
+**実装:** `src/model.ts`, `src/event.ts`, `src/TimeSelection.tsx`, `src/Daylight.tsx`, `src/DatePicker.tsx`, `src/calendar.ts`, `src/reminders.ts`。**主なテスト:** `tests/model.test.ts`, `tests/event.test.ts`, `tests/shortcuts.test.ts`, `tests/calendar.test.ts`, `tests/reminders.test.ts`, `tests/render.test.ts`。

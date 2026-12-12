@@ -13,6 +13,7 @@
     "release:prepare": "npm run validate && node scripts/prepare-release.mjs"
   },
   "dependencies": {
+    "ical.js": "^2.2.1",
     "preact": "^10.29.8"
   },
   "devDependencies": {
