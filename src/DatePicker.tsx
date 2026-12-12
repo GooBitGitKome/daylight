@@ -1,7 +1,6 @@
 import { locale, t, useLanguage } from './i18n';
 import React, { useEffect, useMemo, useRef, useState } from 'preact/compat';
 import { dayStart, hasSchedule, Item, monthDays, moveDay, moveMonth } from './model';
-import { repeatEvents } from './event-repeat';
 
 function Chevron({ right = false }: { right?: boolean }) {
   return <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={right ? 'm10 6 6 6-6 6' : 'm14 6-6 6 6 6'} /></svg>;
@@ -15,7 +14,7 @@ export function DatePicker({ day, today, items, onChange }: { day: string; today
   const cells = useMemo(() => monthDays(month), [month]);
   const counts = useMemo(() => !open ? new Map<string, number>() : new Map(cells.map(date => {
     const start = dayStart(date), end = dayStart(moveDay(date, 1));
-    return [date, items.filter(i => i.kind !== 'project' && (i.targetDate === date || (hasSchedule(i) && i.start! < end && i.end! > start))).length + repeatEvents(items, date).length];
+    return [date, items.filter(i => i.kind !== 'project' && (i.targetDate === date || (hasSchedule(i) && i.start! < end && i.end! > start))).length];
   })), [open, cells, items]);
   const choose = (date: string | null) => { onChange(date); setOpen(false); trigger.current?.focus(); };
   useEffect(() => {
